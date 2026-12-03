@@ -52,6 +52,16 @@ func (f *FeatureName) AutoComplete(ctx context.Context, _ *naistrix.Arguments, _
 	return names, "Choose a feature."
 }
 
+type EnvironmentList struct {
+	*Fasit
+	Labels []string `name:"label" short:"l" usage:"Filter by |key=value| label. Can be repeated."`
+}
+
+type FeatureEnvironments struct {
+	*Fasit
+	Labels []string `name:"label" short:"l" usage:"Filter by |key=value| label. Can be repeated."`
+}
+
 type AssignmentList struct {
 	*Fasit
 	Feature FeatureName `name:"feature" short:"f" usage:"Filter assignments by |feature| name."`

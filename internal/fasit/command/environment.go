@@ -28,16 +28,21 @@ type environmentRow struct {
 	Labels       string `heading:"Labels" hidden:"true"`
 }
 
-func environmentList(flags *flag.Fasit) *naistrix.Command {
+func environmentList(parentFlags *flag.Fasit) *naistrix.Command {
+	flags := &flag.EnvironmentList{Fasit: parentFlags}
 	return &naistrix.Command{
 		Name:  "list",
 		Title: "List Fasit environments.",
+		Flags: flags,
 		RunFunc: func(ctx context.Context, _ *naistrix.Arguments, out *naistrix.OutputWriter) error {
-			client, err := newClient(flags)
+			if err := validateLabels(flags.Labels); err != nil {
+				return err
+			}
+			client, err := newClient(parentFlags)
 			if err != nil {
 				return err
 			}
-			envs, err := client.ListEnvironments(ctx)
+			envs, err := client.ListEnvironments(ctx, flags.Labels)
 			if err != nil {
 				return err
 			}
@@ -54,7 +59,7 @@ func environmentList(flags *flag.Fasit) *naistrix.Command {
 					Labels:       formatLabels(e.Labels),
 				})
 			}
-			return renderResult(flags, out, envs, rows)
+			return renderResult(parentFlags, out, envs, rows)
 		},
 	}
 }
