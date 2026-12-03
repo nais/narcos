@@ -228,22 +228,18 @@ func (a *Authenticator) Login(ctx context.Context) (*StoredToken, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/callback", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		if q.Get("state") != state {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = fmt.Fprintln(w, "State mismatch.")
+			return
+		}
 		if errCode := q.Get("error"); errCode != "" {
 			desc := q.Get("error_description")
-			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.WriteHeader(http.StatusBadRequest)
 			_, _ = fmt.Fprintln(w, "Login failed. Check the terminal for details.")
 			select {
 			case resCh <- callbackResult{err: fmt.Errorf("oidc login error: %s %s", errCode, desc)}:
-			default:
-			}
-			return
-		}
-		if q.Get("state") != state {
-			w.WriteHeader(http.StatusBadRequest)
-			_, _ = fmt.Fprintln(w, "State mismatch.")
-			select {
-			case resCh <- callbackResult{err: fmt.Errorf("oauth state mismatch")}:
 			default:
 			}
 			return
@@ -449,5 +445,13 @@ func openBrowser(ctx context.Context, rawURL string) error {
 	default:
 		cmd = exec.CommandContext(ctx, "xdg-open", rawURL)
 	}
-	return cmd.Start()
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() {
+		if err := cmd.Wait(); err != nil && ctx.Err() == nil {
+			_, _ = fmt.Fprintf(os.Stderr, "Unable to open browser automatically (%v); open this URL manually:\n%s\n", err, rawURL)
+		}
+	}()
+	return nil
 }
