@@ -157,19 +157,24 @@ type featureEnvironmentRow struct {
 	AssignmentID string `heading:"Assignment ID" hidden:"true"`
 }
 
-func featureEnvironments(flags *flag.Fasit) *naistrix.Command {
+func featureEnvironments(parentFlags *flag.Fasit) *naistrix.Command {
+	flags := &flag.FeatureEnvironments{Fasit: parentFlags}
 	return &naistrix.Command{
 		Name:             "environments",
 		Aliases:          []string{"envs"},
 		Title:            "List assigned environments and rollout/decision status for a feature.",
+		Flags:            flags,
 		Args:             []naistrix.Argument{{Name: "feature"}},
-		AutoCompleteFunc: completeFeature(flags),
+		AutoCompleteFunc: completeFeature(parentFlags),
 		RunFunc: func(ctx context.Context, args *naistrix.Arguments, out *naistrix.OutputWriter) error {
-			client, err := newClient(flags)
+			if err := validateLabels(flags.Labels); err != nil {
+				return err
+			}
+			client, err := newClient(parentFlags)
 			if err != nil {
 				return err
 			}
-			statuses, err := client.ListFeatureEnvironments(ctx, args.Get("feature"))
+			statuses, err := client.ListFeatureEnvironments(ctx, args.Get("feature"), flags.Labels)
 			if err != nil {
 				return err
 			}
@@ -190,7 +195,7 @@ func featureEnvironments(flags *flag.Fasit) *naistrix.Command {
 				}
 				rows = append(rows, row)
 			}
-			return renderResult(flags, out, statuses, rows)
+			return renderResult(parentFlags, out, statuses, rows)
 		},
 	}
 }

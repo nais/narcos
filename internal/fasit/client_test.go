@@ -46,7 +46,7 @@ func TestClientEndpointsAnd401Retry(t *testing.T) {
 		return "stale", nil
 	})
 
-	envs, err := client.ListEnvironments(context.Background())
+	envs, err := client.ListEnvironments(context.Background(), []string{"tenant=acme"})
 	if err != nil {
 		t.Fatalf("ListEnvironments: %v", err)
 	}

@@ -141,9 +141,20 @@ func ListAssignmentIDs(ctx context.Context, apiURL string) ([]string, error) {
 	return ids, nil
 }
 
-func (c *Client) ListEnvironments(ctx context.Context) ([]Environment, error) {
+func appendLabelQuery(path string, labels []string) string {
+	if len(labels) == 0 {
+		return path
+	}
+	q := url.Values{}
+	for _, l := range labels {
+		q.Add("label", l)
+	}
+	return path + "?" + q.Encode()
+}
+
+func (c *Client) ListEnvironments(ctx context.Context, labels []string) ([]Environment, error) {
 	var out []Environment
-	if err := c.getJSON(ctx, "/api/v1/environments", &out); err != nil {
+	if err := c.getJSON(ctx, appendLabelQuery("/api/v1/environments", labels), &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -181,9 +192,10 @@ func (c *Client) ListFeatureAssignments(ctx context.Context, feature string) ([]
 	return out, nil
 }
 
-func (c *Client) ListFeatureEnvironments(ctx context.Context, feature string) ([]FeatureEnvironmentStatus, error) {
+func (c *Client) ListFeatureEnvironments(ctx context.Context, feature string, labels []string) ([]FeatureEnvironmentStatus, error) {
 	var out []FeatureEnvironmentStatus
-	if err := c.getJSON(ctx, "/api/v1/features/"+url.PathEscape(feature)+"/environments", &out); err != nil {
+	path := appendLabelQuery("/api/v1/features/"+url.PathEscape(feature)+"/environments", labels)
+	if err := c.getJSON(ctx, path, &out); err != nil {
 		return nil, err
 	}
 	return out, nil

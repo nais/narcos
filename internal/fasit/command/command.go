@@ -84,6 +84,16 @@ func renderResult(flags *flag.Fasit, out *naistrix.OutputWriter, jsonData any, t
 	return out.Table(opts...).Render(tableData)
 }
 
+func validateLabels(raw []string) error {
+	for _, entry := range raw {
+		k, _, ok := strings.Cut(entry, "=")
+		if !ok || k == "" {
+			return naistrix.Errorf("Invalid label %q: expected key=value.", entry)
+		}
+	}
+	return nil
+}
+
 func formatLabels(labels map[string]string) string {
 	if len(labels) == 0 {
 		return "{}"
