@@ -11,6 +11,12 @@ import (
 	"time"
 )
 
+type Tenant struct {
+	ID           string        `json:"id"`
+	Name         string        `json:"name"`
+	Environments []Environment `json:"environments"`
+}
+
 type Environment struct {
 	ID           string            `json:"id"`
 	Tenant       string            `json:"tenant"`
@@ -150,6 +156,14 @@ func appendLabelQuery(path string, labels []string) string {
 		q.Add("label", l)
 	}
 	return path + "?" + q.Encode()
+}
+
+func (c *Client) ListTenants(ctx context.Context) ([]Tenant, error) {
+	var out []Tenant
+	if err := c.getJSON(ctx, "/api/v1/tenants", &out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *Client) ListEnvironments(ctx context.Context, labels []string) ([]Environment, error) {

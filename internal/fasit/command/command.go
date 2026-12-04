@@ -22,13 +22,14 @@ func Fasit(globalFlags *naistrix.GlobalFlags) *naistrix.Command {
 	}
 	return &naistrix.Command{
 		Name:        "fasit",
-		Title:       "Inspect Fasit environments, features, and assignments.",
+		Title:       "Inspect Fasit tenants, environments, features, and assignments.",
 		StickyFlags: fasitFlags,
 		ValidateFlagsFunc: func(_ context.Context) error {
 			return fasitFlags.Output.Validate()
 		},
 		SubCommands: []*naistrix.Command{
 			authCmd(fasitFlags),
+			tenantCmd(fasitFlags),
 			environmentCmd(fasitFlags),
 			featureCmd(fasitFlags),
 			assignmentCmd(fasitFlags),

@@ -14,6 +14,14 @@ func TestClientEndpointsAnd401Retry(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
 		switch r.URL.Path {
+		case "/api/v1/tenants":
+			_ = json.NewEncoder(w).Encode([]Tenant{{
+				ID:   "tenant-1",
+				Name: "acme",
+				Environments: []Environment{
+					{ID: "env-1", Tenant: "acme", Name: "dev", Kind: "tenant", Reconcile: true},
+				},
+			}})
 		case "/api/v1/environments":
 			if r.Header.Get("Authorization") == "Bearer stale" {
 				w.WriteHeader(http.StatusUnauthorized)
@@ -55,6 +63,14 @@ func TestClientEndpointsAnd401Retry(t *testing.T) {
 	}
 
 	client.getToken = func(context.Context, bool) (string, error) { return "fresh", nil }
+
+	tenants, err := client.ListTenants(context.Background())
+	if err != nil {
+		t.Fatalf("ListTenants: %v", err)
+	}
+	if len(tenants) != 1 || tenants[0].Name != "acme" || len(tenants[0].Environments) != 1 || tenants[0].Environments[0].Name != "dev" {
+		t.Errorf("tenants = %+v", tenants)
+	}
 
 	assignments, err := client.ListAssignments(context.Background(), "app-gateway")
 	if err != nil {
