@@ -25,7 +25,7 @@ func Delete(ctx context.Context, flags *flag.Delete) error {
 		return fmt.Errorf("query needs to contain service_name")
 	}
 	if !strings.Contains(flags.Query, "service_namespace") {
-		return fmt.Errorf("query needs to contain service_namespace")
+		fmt.Printf("Query does not contain service_namespace!\n")
 	}
 	if flags.Days <= 0 && flags.StartTime == "" {
 		return fmt.Errorf("one of --start or --days is required")
